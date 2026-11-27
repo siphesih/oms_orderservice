@@ -35,7 +35,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = Order.builder()
                 .customerId(customerId)
                 .deliveryNeeded(request.isDeliveryNeeded())
-                .status(request.isDeliveryNeeded() ? OrderStatus.PLACED : OrderStatus.PLACED)
+                .status(OrderStatus.PLACED)
                 .build();
 
         BigDecimal total = BigDecimal.ZERO;
@@ -76,7 +76,10 @@ public class OrderServiceImpl implements OrderService {
         return toResponse(savedOrder, "Order placed successfully.");
     }
 
+    // readOnly transactions keep the session open while toResponse() walks the lazy
+    // orderItems/item associations, instead of relying on open-in-view
     @Override
+    @Transactional(readOnly = true)
     public OrderResponse getOrderById(Long orderId, Long customerId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found."));
@@ -91,6 +94,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<OrderResponse> getOrdersForCustomer(Long customerId) {
         return orderRepository.findByCustomerId(customerId)
                 .stream()
@@ -101,6 +105,7 @@ public class OrderServiceImpl implements OrderService {
     private OrderResponse toResponse(Order order, String message) {
         List<OrderItemResponse> items = order.getOrderItems().stream()
                 .map(oi -> OrderItemResponse.builder()
+                        .orderItemId(oi.getOrderItemId())
                         .itemId(oi.getItem().getItemId())
                         .itemName(oi.getItem().getItemName())
                         .quantity(oi.getQuantity())

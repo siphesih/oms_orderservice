@@ -47,8 +47,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String role = claims.get("role", String.class);
         Long customerId = claims.get("customerId", Long.class);
 
-        // A token without a customerId can't be tied to an order owner — leave unauthenticated
-        if (customerId == null) {
+        // A token without a customerId or role can't be tied to an order owner — leave unauthenticated
+        if (customerId == null || role == null) {
             filterChain.doFilter(request, response);
             return;
         }
